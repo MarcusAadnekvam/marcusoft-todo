@@ -1,0 +1,22 @@
+services:
+  todo:
+    build: .
+    container_name: todo
+    # Only this machine can reach the port. The Cloudflare tunnel runs here too.
+    ports:
+      - 127.0.0.1:8765:8765
+    environment:
+      - TODO_AUTH=cloudflare
+      - TODO_ALLOWED_USER=${TODO_ALLOWED_USER:?missing in .env}
+      - TODO_CF_TEAM=${TODO_CF_TEAM:?missing in .env}
+      - TODO_CF_AUD=${TODO_CF_AUD:?missing in .env}
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

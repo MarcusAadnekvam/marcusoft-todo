@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Todo</title>
+  <meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141815" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-title" content="Todo">
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <nav aria-label="Lists">
+    <div id="lists"></div>
+    <button id="new-list" type="button">+ New list</button>
+  </nav>
+
+  <main>
+    <header>
+      <h1 id="title"></h1>
+      <span id="status" role="status"></span>
+      <button id="edit-list" type="button">Edit list</button>
+    </header>
+
+    <form id="add" autocomplete="off">
+      <input id="add-text" aria-label="New item" placeholder="Add an item" maxlength="500" enterkeyhint="done">
+      <button>Add</button>
+    </form>
+    <div id="suggestions" role="group" aria-label="Suggestions"></div>
+
+    <p id="empty" hidden></p>
+    <ul id="open" aria-label="Open items"></ul>
+
+    <section id="done-section" hidden>
+      <div class="done-head">
+        <h2 id="done-title"></h2>
+        <button id="clear" type="button">Clear</button>
+      </div>
+      <ul id="done" aria-label="Ticked items"></ul>
+    </section>
+  </main>
+
+  <div id="toast" role="status" hidden>
+    <span></span>
+    <button type="button">Undo</button>
+  </div>
+
+  <dialog id="item-dialog" aria-labelledby="item-heading">
+    <form method="dialog">
+      <h2 id="item-heading">Edit item</h2>
+      <label>Text <input name="text" maxlength="500" required></label>
+      <label id="due-field">Due date <input name="due" type="date"></label>
+      <div class="buttons">
+        <button value="save" class="primary">Save</button>
+        <button type="button" data-close>Cancel</button>
+        <button type="button" data-delete class="danger">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="list-dialog" aria-labelledby="list-heading">
+    <form method="dialog">
+      <h2 id="list-heading"></h2>
+      <label>Name <input name="name" maxlength="60" required autocomplete="off"></label>
+      <fieldset>
+        <legend>Type</legend>
+        <label><input type="radio" name="kind" value="todo" checked> Todo, with due dates</label>
+        <label><input type="radio" name="kind" value="shopping"> Shopping, with suggestions</label>
+      </fieldset>
+      <div class="buttons">
+        <button value="save" class="primary">Save</button>
+        <button type="button" data-close>Cancel</button>
+        <button type="button" data-delete class="danger">Delete list</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
