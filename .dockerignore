@@ -1,7 +1,9 @@
 *
 !requirements.txt
+!requirements-dev.txt
 !pyproject.toml
 !README.md
 !src
+!tests
 **/__pycache__
 **/*.egg-info

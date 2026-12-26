@@ -76,3 +76,19 @@ Keep it on `127.0.0.1`. In Docker, publish it as `127.0.0.1:8765:8765`.
 Devices send changes to single fields, and the last one to reach the server wins.
 Deleting only hides a row, so it can be undone, reaches other devices, and lets
 bought items be suggested again.
+
+## Deploy
+
+The server checks `main` every hour. It runs the tests in Docker, tries the new
+version beside the old one, and then swaps. Only commits signed with a trusted SSH
+key are deployed by themselves, so sign them:
+
+```bash
+git config gpg.format ssh && git config user.signingkey ~/.ssh/id_ed25519.pub && git config commit.gpgsign true
+```
+
+Anything else on `main`, such as a merge done on GitHub, waits until it is approved on
+the server with `todo-approve`. It shows the changes first.
+
+After changing a dependency, update `requirements.txt` or `requirements-dev.txt` too.
+The Docker build installs exactly what they list.
