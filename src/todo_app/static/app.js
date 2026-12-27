@@ -6,6 +6,7 @@ const listDialog = $("list-dialog");
 
 let currentId = null;
 let dragging = false;
+let showFirst = true; // scroll to the first open item the next time we draw
 try { currentId = localStorage.getItem("list"); } catch { /* starts on the first list */ }
 
 const lists = () => state.lists.filter((list) => !list.deleted);
@@ -18,6 +19,7 @@ function select(id) {
   currentId = id;
   try { localStorage.setItem("list", id); } catch { /* not remembered */ }
   $("add-text").value = "";
+  showFirst = true;
   render();
 }
 
@@ -99,6 +101,9 @@ function render() {
     return button;
   }));
 
+  const scroller = $("items");
+  const scrolled = scroller.scrollTop;
+  const doneHeight = $("done-section").offsetHeight;
   const items = list ? itemsIn(list) : [];
   const open = items.filter((item) => !item.done);
   const done = items.filter((item) => item.done);
@@ -121,6 +126,12 @@ function render() {
   } else {
     $("empty").textContent = done.length ? "Everything is ticked off." : "Nothing here yet.";
   }
+
+  // On a phone the ticked items are above the open ones. Keep the open ones still
+  // when that part grows or shrinks. On a wide screen this does nothing.
+  const newHeight = $("done-section").offsetHeight;
+  scroller.scrollTop = showFirst ? newHeight : scrolled + newHeight - doneHeight;
+  if (list) showFirst = false;
 
   const unsent = state.unsent ? `, ${state.unsent} unsent` : "";
   $("status").textContent = {
@@ -152,6 +163,7 @@ function add(text) {
   if (!list || !text) return;
   const first = itemsIn(list).find((item) => !item.done);
   $("add-text").value = "";
+  showFirst = true;
   change([editItem(crypto.randomUUID(), { list_id: list.id, text, pos: first ? first.pos - 1 : 0 })]);
 }
 
@@ -234,8 +246,12 @@ function drag(event, node, handle) {
       node.before(other);
       moved = true;
     }
-    if (clientY < 60) scrollBy(0, -12);
-    else if (clientY > innerHeight - 60) scrollBy(0, 12);
+    // The list scrolls on a phone, the whole page on a wide screen.
+    const box = $("items").getBoundingClientRect();
+    const step = clientY < Math.max(0, box.top) + 60 ? -12
+      : clientY > Math.min(innerHeight, box.bottom) - 60 ? 12 : 0;
+    $("items").scrollBy(0, step);
+    scrollBy(0, step);
   };
   const stop = ({ type }) => {
     handle.removeEventListener("pointermove", move);

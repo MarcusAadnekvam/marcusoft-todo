@@ -32,16 +32,18 @@
     </form>
     <div id="suggestions" role="group" aria-label="Suggestions"></div>
 
-    <p id="empty" hidden></p>
-    <ul id="open" aria-label="Open items"></ul>
+    <div id="items">
+      <p id="empty" hidden></p>
+      <ul id="open" aria-label="Open items"></ul>
 
-    <section id="done-section" hidden>
-      <div class="done-head">
-        <h2 id="done-title"></h2>
-        <button id="clear" type="button">Clear</button>
-      </div>
-      <ul id="done" aria-label="Ticked items"></ul>
-    </section>
+      <section id="done-section" hidden>
+        <div class="done-head">
+          <h2 id="done-title"></h2>
+          <button id="clear" type="button">Clear</button>
+        </div>
+        <ul id="done" aria-label="Ticked items"></ul>
+      </section>
+    </div>
   </main>
 
   <div id="toast" role="status" hidden>
