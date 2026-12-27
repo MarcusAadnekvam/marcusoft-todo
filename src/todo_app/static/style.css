@@ -35,7 +35,7 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 h1, h2, p, ul { margin: 0; padding: 0; }
-button, input { font: inherit; color: inherit; } /* 16px stops iPhone from zooming in */
+button, input, textarea { font: inherit; color: inherit; } /* 16px stops iPhone from zooming in */
 button {
   min-height: 44px;
   padding: 0 14px;
@@ -70,7 +70,7 @@ h1 { flex: 1; min-width: 0; font-size: 1.6rem; line-height: 1.2; overflow-wrap: 
 #edit-list { color: var(--accent); flex: none; margin-right: -14px; }
 
 #add { display: flex; gap: 8px; }
-#add input, dialog input:not([type=radio]) {
+#add input, dialog input:not([type=radio]), textarea {
   width: 100%;
   min-width: 0;
   height: 48px;
@@ -103,6 +103,7 @@ li.dragging { position: relative; background: var(--tint); border-radius: 10px; 
 .text span { display: block; }
 .due { color: var(--soft); font-size: .875rem; }
 .due.late { color: var(--danger); }
+.note { color: var(--soft); font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #done .text { color: var(--soft); text-decoration: line-through; }
 .handle { width: 44px; flex: none; margin-right: -10px; padding: 0; cursor: grab; touch-action: none; }
 .handle::before {
@@ -151,7 +152,8 @@ dialog {
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog h2 { font-size: 1.2rem; margin-bottom: 14px; }
 dialog label { display: block; margin-bottom: 14px; }
-dialog label input:not([type=radio]) { display: block; margin-top: 4px; background: var(--page); }
+dialog label input:not([type=radio]), textarea { display: block; margin-top: 4px; background: var(--page); }
+dialog textarea { height: auto; max-height: 50dvh; padding: 10px 14px; resize: vertical; }
 dialog input[type=date] { -webkit-appearance: none; appearance: none; }
 fieldset { border: 0; margin: 0 0 8px; padding: 0; }
 legend { padding: 0; }

@@ -10,7 +10,7 @@ from . import db
 from .auth import Auth, AuthUnavailable, is_own_page
 
 STATIC = Path(__file__).parent / "static"
-MAX_BODY = 1_000_000
+MAX_BODY = 2_000_000  # room for a full batch from store.js, with the longest notes
 MAX_OPS = 500
 
 TYPES = {

@@ -1,6 +1,8 @@
 import itertools
 import json
+import sqlite3
 import time
+from contextlib import closing
 
 import jwt
 import pytest
@@ -12,6 +14,23 @@ from todo_app.main import create_app
 
 OWN = {"X-Todo-App": "1"}
 counter = itertools.count()
+
+# What the app made before items could have notes, with one item in it.
+BEFORE_NOTES = """
+CREATE TABLE meta (key TEXT PRIMARY KEY, value);
+CREATE TABLE lists (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, pos REAL NOT NULL,
+    deleted INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL
+);
+CREATE TABLE items (
+    id TEXT PRIMARY KEY, list_id TEXT NOT NULL REFERENCES lists(id), text TEXT NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0, due TEXT, pos REAL NOT NULL,
+    deleted INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL
+);
+INSERT INTO meta VALUES ('epoch', 'old'), ('rev', 2);
+INSERT INTO lists (id, name, kind, pos, rev) VALUES ('handleliste', 'Handleliste', 'shopping', 1, 1);
+INSERT INTO items (id, list_id, text, pos, rev) VALUES ('a', 'handleliste', 'Melk', 1, 2);
+"""
 
 
 def op(type, id, **fields):
@@ -116,6 +135,9 @@ def test_adding_to_a_list_deleted_elsewhere_restores_it(phone, laptop):
         new_item("x", list_id="missing"),
         new_item("x", due="2026-13-01"),
         new_item("x", due="20261224"),
+        new_item("x", note=""),
+        new_item("x", note=1),
+        new_item("x", note="a" * 5001),
         new_item("x", done=1),
         new_item("x", hack=1),
         new_item("bad id"),
@@ -131,6 +153,33 @@ def test_bad_op_is_reported_without_blocking_the_rest(phone, bad):
     body = phone.sync(bad, new_item("good"))
     assert len(body["rejected"]) == 1
     assert list(phone.items) == ["good"]
+
+
+def test_note_reaches_other_device_and_can_be_removed(phone, laptop):
+    phone.sync(new_item("a", note="Two lines\nof text\n"))
+    laptop.sync()
+    assert laptop.items["a"]["note"] == "Two lines\nof text"
+    laptop.sync(op("item", "a", note=None))
+    phone.sync()
+    assert phone.items["a"]["note"] is None
+
+
+def test_database_from_before_notes_is_upgraded(path):
+    path.parent.mkdir()
+    with closing(sqlite3.connect(path)) as old:
+        old.executescript(BEFORE_NOTES)
+    for _ in range(2):  # the upgrade must also be safe to run again
+        device = Device(TestClient(create_app(path, Auth("local")), base_url="http://localhost"))
+        device.sync()
+        assert device.items["a"]["text"] == "Melk" and device.items["a"]["note"] is None
+    device.sync(op("item", "a", note="Lett"))
+    assert device.items["a"]["note"] == "Lett"
+
+
+def test_a_full_batch_of_the_longest_notes_fits(phone):
+    # BATCH in store.js. A control character takes the most room: six bytes.
+    batch = [new_item(f"i{n}", "a" + "\x01" * 498 + "a", note="a" + "\x01" * 4998 + "a") for n in range(50)]
+    assert phone.sync(*batch)["rejected"] == []
 
 
 def test_older_or_different_database_makes_client_start_over(phone):
@@ -155,7 +204,7 @@ def test_invalid_request(http, body):
 
 
 def test_too_large_request(http):
-    assert http.post("/api/sync", content="x" * 1_000_001, headers=OWN).status_code == 413
+    assert http.post("/api/sync", content="x" * 2_000_001, headers=OWN).status_code == 413
 
 
 def test_unknown_login_mode_is_refused():

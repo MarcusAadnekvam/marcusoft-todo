@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS items (
     text TEXT NOT NULL,
     done INTEGER NOT NULL DEFAULT 0,
     due TEXT,
+    note TEXT,
     pos REAL NOT NULL,
     deleted INTEGER NOT NULL DEFAULT 0,
     rev INTEGER NOT NULL
@@ -111,6 +112,10 @@ def _due(value):
     return value
 
 
+def _note(value):
+    return None if value is None else _text(5000)(value)
+
+
 # type -> (table, field checks, fields a new row must have)
 TYPES = {
     "list": (
@@ -125,6 +130,7 @@ TYPES = {
             "text": _text(500),
             "done": _flag,
             "due": _due,
+            "note": _note,
             "pos": _pos,
             "deleted": _flag,
         },
@@ -146,6 +152,9 @@ def init(path):
         conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(SCHEMA)
         conn.execute("BEGIN IMMEDIATE")
+        # Databases made before items could have notes.
+        if "note" not in {c["name"] for c in conn.execute("PRAGMA table_info(items)")}:
+            conn.execute("ALTER TABLE items ADD COLUMN note TEXT")
         if not conn.execute("SELECT 1 FROM meta WHERE key = 'epoch'").fetchone():
             conn.execute("INSERT INTO meta VALUES ('epoch', ?)", (uuid.uuid4().hex,))
             conn.execute("INSERT INTO meta VALUES ('rev', 1)")

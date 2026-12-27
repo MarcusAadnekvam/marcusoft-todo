@@ -60,6 +60,7 @@ function row(item) {
       textContent: late ? `Overdue: ${dueLabel(item.due)}` : dueLabel(item.due),
     }));
   }
+  if (item.note) text.append(element("span", { className: "note", textContent: item.note }));
 
   const node = element("li", {}, element("label", { className: "tick" }, box), text);
   node.dataset.id = item.id;
@@ -278,10 +279,15 @@ $("clear").addEventListener("click", () => {
 
 // --- Dialogs -------------------------------------------------------------
 
+const contents = (dialog) => JSON.stringify([...new FormData(dialog.querySelector("form"))]);
+let unedited;
+
 for (const dialog of [itemDialog, listDialog]) {
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close(""));
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close("");
+    // Outside the window. On a phone, a tap there is also how you hide the
+    // keyboard, so it must not throw away what was just written.
+    if (event.target === dialog && contents(dialog) === unedited) dialog.close("");
   });
 }
 
@@ -299,6 +305,7 @@ function open(dialog, { save, remove }) {
     dialog.close("");
     remove();
   };
+  unedited = contents(dialog);
   dialog.showModal();
 }
 
@@ -306,13 +313,16 @@ function openItem(item) {
   const fields = itemDialog.querySelector("form").elements;
   fields.text.value = item.text;
   fields.due.value = item.due || "";
+  fields.note.value = item.note || "";
   $("due-field").hidden = current().kind !== "todo";
   open(itemDialog, {
-    save: ({ text, due }) => {
+    save: ({ text, due, note }) => {
       // Only what was edited, so a change from another device is not undone.
       const changed = {};
       if (text.value.trim() !== item.text) changed.text = text.value.trim();
       if ((due.value || null) !== item.due) changed.due = due.value || null;
+      // Items saved on the device before there were notes have no note at all.
+      if (note.value.trim() !== (item.note || "")) changed.note = note.value.trim() || null;
       if (Object.keys(changed).length) change([editItem(item.id, changed)]);
     },
     remove: () => removeItems([item], `Deleted “${item.text}”`),

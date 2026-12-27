@@ -9,7 +9,7 @@ export const state = {
   status: "syncing", // syncing | ok | offline | login | denied | error
 };
 
-const BATCH = 200;
+const BATCH = 50; // with the longest notes, this must fit in MAX_BODY on the server
 const STORES = ["lists", "items", "queue", "meta"];
 const listeners = new Set();
 const channel = new BroadcastChannel("todo");
@@ -61,7 +61,7 @@ async function patch(tx, op) {
   const table = tx.objectStore(op.type === "list" ? "lists" : "items");
   const blank = op.type === "list"
     ? { id: op.id, deleted: false }
-    : { id: op.id, deleted: false, done: false, due: null };
+    : { id: op.id, deleted: false, done: false, due: null, note: null };
   table.put({ ...((await result(table.get(op.id))) || blank), ...op.fields });
 }
 

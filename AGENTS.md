@@ -49,11 +49,12 @@ Read `db.py` and `store.js` together. They are two halves of the same thing.
 
 ### Adding a field
 
-1. Add the column to `SCHEMA` **and** a migration in `init()`. `CREATE TABLE IF NOT EXISTS` doesn't change a table that already exists, and there are no migrations yet.
+1. Add the column to `SCHEMA` **and** a migration in `init()`. `CREATE TABLE IF NOT EXISTS` doesn't change a table that already exists. Follow how `note` was added.
 2. Make the column nullable or give it a default. A failed deploy puts the previous version back on the same database, so that version must still work.
 3. Add its check to `TYPES`. If it is true or false, also add it in `_public`.
 4. Add its starting value to `blank` in `store.js`, and handle that it is missing. Items already on a device don't get the new field until they change.
-5. Test it, including opening a database made by the old version.
+5. If it can hold much text, check that `BATCH` changes in `store.js` still fit in `MAX_BODY` in `main.py`. If they don't, the device can never send them, and stops syncing.
+6. Test it, including opening a database made by the old version.
 
 ## Adding a file to `static/`
 
