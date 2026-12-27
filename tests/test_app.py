@@ -158,21 +158,9 @@ def test_too_large_request(http):
     assert http.post("/api/sync", content="x" * 1_000_001, headers=OWN).status_code == 413
 
 
-def test_tailscale_accepts_only_the_owner(path):
-    http = TestClient(create_app(path, Auth("tailscale", "me@example.com")))
-    header = "Tailscale-User-Login"
-    for route in ("/", "/app.js", "/sw.js"):
-        assert http.get(route).status_code == 403
-        assert http.get(route, headers={header: "other@example.com"}).status_code == 403
-        assert http.get(route, headers={header: "Me@example.com"}).status_code == 200
-    doubled = [(header, "me@example.com"), (header, "other@example.com")]
-    assert http.get("/", headers=doubled).status_code == 403
-    assert http.get("/healthz").status_code == 200
-
-
-def test_tailscale_requires_a_configured_owner():
+def test_unknown_login_mode_is_refused():
     with pytest.raises(ValueError):
-        Auth("tailscale", " ")
+        Auth("other", "me@example.com", team="team", audience="app-tag")
 
 
 def test_local_mode_is_only_for_this_machine(http):
@@ -265,8 +253,8 @@ def test_cloudflare_refuses_everything_else(cloudflare, bad):
 
 
 def test_cloudflare_refuses_missing_or_doubled_tokens(cloudflare):
-    assert cloudflare.get("/").status_code == 403
-    assert cloudflare.get("/", headers={"Tailscale-User-Login": "me@example.com"}).status_code == 403
+    for route in ("/", "/app.js", "/sw.js"):
+        assert cloudflare.get(route).status_code == 403
     assert cloudflare.get("/", headers=[(CF, token()), (CF, token())]).status_code == 403
     assert cloudflare.get("/healthz").status_code == 200
 
@@ -278,6 +266,7 @@ def test_cloudflare_keys_unavailable_is_not_a_refusal(cloudflare, keys):
 
 @pytest.mark.parametrize("settings", [
     {"allowed_user": "", "team": "team", "audience": "a"},
+    {"allowed_user": " ", "team": "team", "audience": "a"},
     {"allowed_user": "me@example.com", "team": "", "audience": "a"},
     {"allowed_user": "me@example.com", "team": "evil.example/", "audience": "a"},
     {"allowed_user": "me@example.com", "team": "team", "audience": " "},

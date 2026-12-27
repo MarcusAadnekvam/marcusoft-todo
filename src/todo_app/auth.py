@@ -3,9 +3,6 @@
 cloudflare: Cloudflare Access logs the user in and adds a signed token to every
            request. The signature is checked here too, so a request that got
            around Access is refused.
-tailscale: `tailscale serve` adds the Tailscale-User-Login header and strips any
-           copy sent by the client. That is only trustworthy because the app
-           listens on 127.0.0.1, so nothing on the network can bypass the proxy.
 local:     development on this machine only, without login.
 """
 
@@ -31,7 +28,7 @@ class Auth:
     keys: object = field(default=None, repr=False)
 
     def __post_init__(self):
-        if self.mode not in ("cloudflare", "tailscale", "local"):
+        if self.mode not in ("cloudflare", "local"):
             raise ValueError(f"Unknown auth mode: {self.mode!r}")
         if self.mode != "local" and not self.allowed_user.strip():
             raise ValueError("Set TODO_ALLOWED_USER to your login, or use --local")
@@ -78,10 +75,6 @@ class Auth:
         """May fetch Cloudflare's keys, so call it outside the event loop."""
         if self.mode == "cloudflare":
             return self._cloudflare_allows(request)
-        if self.mode == "tailscale":
-            # More than one value would mean something odd in front of us.
-            logins = request.headers.getlist("tailscale-user-login")
-            return len(logins) == 1 and self._is_owner(logins[0])
         # The host check stops other websites from reaching us through DNS
         # rebinding. A forwarded request means a proxy is exposing local mode.
         return (
@@ -93,9 +86,9 @@ class Auth:
 def is_own_page(request: Request) -> bool:
     """True if a write comes from our own page and not from another website.
 
-    Identity comes from the network or a cookie, so another site open in the same browser
-    could otherwise send requests as the user. Browsers do not let other sites
-    set a custom header without permission, which we never give.
+    The browser sends the login cookie by itself, so another site open in the same
+    browser could otherwise send requests as the user. Browsers do not let other
+    sites set a custom header without permission, which we never give.
     """
     return (
         request.headers.get("x-todo-app") == "1"

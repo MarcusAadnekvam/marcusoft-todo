@@ -32,25 +32,12 @@ The installed app opens from its own copy, also when the login has expired. It t
 shows a link to `/login`, which goes through Cloudflare and back to the app. Changes
 wait on the device until then.
 
-## Run it behind Tailscale
-
-With `TODO_AUTH=tailscale`, the app accepts the Tailscale login in `TODO_ALLOWED_USER`:
-
-```bash
-TODO_AUTH=tailscale TODO_ALLOWED_USER=you@example.com .venv/bin/python -m todo_app
-```
-
-```bash
-sudo tailscale serve --bg 8765
-```
-
-**Never make the port reachable from the network.** The app trusts the login name
-that `tailscale serve` adds, so anyone who reaches the port directly could fake it.
-Keep it on `127.0.0.1`. In Docker, publish it as `127.0.0.1:8765:8765`.
+**Keep the port on `127.0.0.1`**, so the only way in is through Cloudflare's login. In
+Docker, publish it as `127.0.0.1:8765:8765`.
 
 | Setting | Default | |
 |---|---|---|
-| `TODO_AUTH` | `cloudflare` | `cloudflare` or `tailscale` |
+| `TODO_AUTH` | `cloudflare` | The only login mode |
 | `TODO_ALLOWED_USER` | none | The one login that gets in |
 | `TODO_CF_TEAM` | none | The name in `https://<team>.cloudflareaccess.com` |
 | `TODO_CF_AUD` | none | The Access application's AUD tag |
@@ -66,7 +53,7 @@ Keep it on `127.0.0.1`. In Docker, publish it as `127.0.0.1:8765:8765`.
 
 ## How it fits together
 
-- `src/todo_app/auth.py`: who gets in. The only file that knows about Cloudflare and Tailscale.
+- `src/todo_app/auth.py`: who gets in. The only file that knows about Cloudflare.
 - `src/todo_app/db.py`: storage, validation and sync.
 - `src/todo_app/main.py`: web server and security headers.
 - `static/store.js`: the copy on the device, the queue of unsent changes, and sync.
