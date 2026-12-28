@@ -174,7 +174,8 @@ fieldset input { width: 20px; height: 20px; margin: 0; accent-color: var(--accen
 @media (max-width: 799.98px) {
   body { display: flex; flex-direction: column; height: 100dvh; }
   nav { flex: none; }
-  main { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; padding-bottom: 12px; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; padding-bottom: 12px; overflow: hidden; }
+  main, main button:not(.handle) { touch-action: pan-y pinch-zoom; } /* app.js handles sideways swipes */
   header { flex: none; }
   #items {
     flex: 1;

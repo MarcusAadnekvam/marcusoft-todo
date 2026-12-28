@@ -3,9 +3,11 @@ import { change, onChange, start, state, sync } from "/store.js";
 const $ = (id) => document.getElementById(id);
 const itemDialog = $("item-dialog");
 const listDialog = $("list-dialog");
+const phone = matchMedia("(max-width: 799.98px)"); // same as in style.css
 
 let currentId = null;
 let dragging = false;
+let swiping = false;
 let showFirst = true; // scroll to the first open item the next time we draw
 try { currentId = localStorage.getItem("list"); } catch { /* starts on the first list */ }
 
@@ -86,7 +88,7 @@ function row(item) {
 }
 
 function render() {
-  if (dragging) return;
+  if (dragging || swiping) return;
   const focused = document.activeElement?.dataset?.focus;
   const list = current();
 
@@ -100,6 +102,9 @@ function render() {
     button.addEventListener("click", () => select(entry.id));
     return button;
   }));
+  if (showFirst) {
+    $("lists").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
+  }
 
   const scroller = $("items");
   const scrolled = scroller.scrollTop;
@@ -266,6 +271,58 @@ function drag(event, node, handle) {
   handle.addEventListener("pointerup", stop);
   handle.addEventListener("pointercancel", stop);
 }
+
+// --- Swiping between lists -----------------------------------------------
+
+// Only on a phone. The style sheet leaves sideways movement there to us, and the
+// browser cancels the pointer when it scrolls up or down instead.
+const page = document.querySelector("main");
+page.addEventListener("pointerdown", (event) => {
+  if (!phone.matches || event.pointerType !== "touch" || !event.isPrimary) return;
+  if (event.target.closest(".handle, #add")) return;
+  const { pointerId, clientX: startX, clientY: startY, timeStamp: startTime } = event;
+  const all = lists();
+  const index = all.indexOf(current());
+  const content = $("items");
+  let dx = 0;
+  const next = () => all[index - Math.sign(dx)];
+
+  const move = (moved) => {
+    if (moved.pointerId !== pointerId) return;
+    dx = moved.clientX - startX;
+    if (!swiping) {
+      const dy = moved.clientY - startY;
+      if (Math.hypot(dx, dy) < 10) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.5) return stop(moved);
+      swiping = true;
+      page.setPointerCapture(pointerId);
+    }
+    // Moves less when there is no list on that side.
+    content.style.transform = `translateX(${next() ? dx : dx / 4}px)`;
+  };
+  const stop = (ended) => {
+    if (ended.pointerId !== pointerId) return;
+    page.removeEventListener("pointermove", move);
+    page.removeEventListener("pointerup", stop);
+    page.removeEventListener("pointercancel", stop);
+    if (!swiping) return;
+    swiping = false;
+    const from = content.style.transform;
+    content.style.transform = "";
+    const far = Math.abs(dx) > page.clientWidth / 4;
+    const quick = Math.abs(dx) > 30 && Math.abs(dx) / (ended.timeStamp - startTime) > 0.4;
+    const target = ended.type === "pointerup" && (far || quick) ? next() : undefined;
+    if (target) select(target.id);
+    else render(); // shows what changed while swiping
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    content.animate(target
+      ? [{ transform: `translateX(${-Math.sign(dx) * 120}px)`, opacity: 0 }, { transform: "none", opacity: 1 }]
+      : [{ transform: from }, { transform: "none" }], { duration: 180, easing: "ease-out" });
+  };
+  page.addEventListener("pointermove", move);
+  page.addEventListener("pointerup", stop);
+  page.addEventListener("pointercancel", stop);
+});
 
 // --- Deleting with undo --------------------------------------------------
 
