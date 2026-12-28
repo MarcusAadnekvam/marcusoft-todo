@@ -102,8 +102,12 @@ function render() {
     button.addEventListener("click", () => select(entry.id));
     return button;
   }));
-  if (toStart) {
-    $("lists").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
+  const tab = $("lists").querySelector("[aria-current]");
+  if (toStart && tab) {
+    // Not scrollIntoView: with the phone keyboard open, it moves the whole page.
+    const nav = document.querySelector("nav");
+    const [box, around] = [tab.getBoundingClientRect(), nav.getBoundingClientRect()];
+    nav.scrollLeft += box.left + box.width / 2 - around.left - around.width / 2;
   }
 
   const scroller = $("items");
