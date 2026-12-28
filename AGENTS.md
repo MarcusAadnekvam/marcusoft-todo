@@ -75,5 +75,5 @@ Changing any of these also needs a change on the server first:
 - The interface, code and comments are in English. The three starting lists have Norwegian names on purpose.
 - Comments say why, in plain words. Test names say what should happen.
 - It must work on iPhone and in Edge and Chrome, in light and dark mode. Keep buttons at least 44px high and text fields at 16px, or the iPhone zooms in.
-- Below 800px wide there is a phone layout: ticked items on top, the add field at the bottom, and only `#items` scrolls. Swiping sideways changes list. Try changes in both layouts.
+- Below 800px wide there is a phone layout: the lists fill up from the bottom, ticked items on top, the add field at the bottom, and only `#items` scrolls. Swiping sideways changes list. New items go last in both layouts, and the order is the same. Try changes in both layouts.
 - Update `README.md` and this file when a change makes them wrong.

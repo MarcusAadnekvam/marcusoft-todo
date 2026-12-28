@@ -8,7 +8,7 @@ const phone = matchMedia("(max-width: 799.98px)"); // same as in style.css
 let currentId = null;
 let dragging = false;
 let swiping = false;
-let showFirst = true; // scroll to the first open item the next time we draw
+let toStart = true; // scroll to where the list starts the next time we draw
 try { currentId = localStorage.getItem("list"); } catch { /* starts on the first list */ }
 
 const lists = () => state.lists.filter((list) => !list.deleted);
@@ -21,7 +21,7 @@ function select(id) {
   currentId = id;
   try { localStorage.setItem("list", id); } catch { /* not remembered */ }
   $("add-text").value = "";
-  showFirst = true;
+  toStart = true;
   render();
 }
 
@@ -102,13 +102,12 @@ function render() {
     button.addEventListener("click", () => select(entry.id));
     return button;
   }));
-  if (showFirst) {
+  if (toStart) {
     $("lists").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
   }
 
   const scroller = $("items");
   const scrolled = scroller.scrollTop;
-  const doneHeight = $("done-section").offsetHeight;
   const items = list ? itemsIn(list) : [];
   const open = items.filter((item) => !item.done);
   const done = items.filter((item) => item.done);
@@ -132,11 +131,10 @@ function render() {
     $("empty").textContent = done.length ? "Everything is ticked off." : "Nothing here yet.";
   }
 
-  // On a phone the ticked items are above the open ones. Keep the open ones still
-  // when that part grows or shrinks. On a wide screen this does nothing.
-  const newHeight = $("done-section").offsetHeight;
-  scroller.scrollTop = showFirst ? newHeight : scrolled + newHeight - doneHeight;
-  if (list) showFirst = false;
+  // On a phone this counts from the bottom, where the list starts. What is below
+  // a ticked item stays still. On a wide screen this does nothing.
+  scroller.scrollTop = toStart ? 0 : scrolled;
+  if (list) toStart = false;
 
   const unsent = state.unsent ? `, ${state.unsent} unsent` : "";
   $("status").textContent = {
@@ -166,10 +164,10 @@ function add(text) {
   const list = current();
   text = text.trim();
   if (!list || !text) return;
-  const first = itemsIn(list).find((item) => !item.done);
+  const last = itemsIn(list).at(-1); // also ticked ones, so unticking keeps the order
   $("add-text").value = "";
-  showFirst = true;
-  change([editItem(crypto.randomUUID(), { list_id: list.id, text, pos: first ? first.pos - 1 : 0 })]);
+  toStart = true;
+  change([editItem(crypto.randomUUID(), { list_id: list.id, text, pos: last ? last.pos + 1 : 0 })]);
 }
 
 // Things bought before that match what is being typed, most frequent first.
