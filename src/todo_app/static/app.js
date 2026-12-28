@@ -66,7 +66,7 @@ function row(item) {
   }
   if (item.note) text.append(element("span", { className: "note", textContent: item.note }));
 
-  const node = element("li", {}, element("label", { className: "tick" }, box), text);
+  const node = element("li", {}, text, element("label", { className: "tick" }, box));
   node.dataset.id = item.id;
   if (!item.done) {
     const handle = element("button", { type: "button", className: "handle" });
@@ -82,7 +82,7 @@ function row(item) {
       else node.before(other);
       savePosition(node);
     });
-    node.append(handle);
+    node.prepend(handle);
   }
   return node;
 }

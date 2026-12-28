@@ -89,7 +89,7 @@ ul { list-style: none; }
 #open { margin-top: 12px; }
 li { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); background: var(--page); }
 li.dragging { position: relative; background: var(--tint); border-radius: 10px; }
-.tick { display: grid; place-items: center; width: 44px; flex: none; margin-left: -10px; cursor: pointer; }
+.tick { display: grid; place-items: center; width: 44px; flex: none; margin-right: -10px; cursor: pointer; }
 .tick input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .text {
   flex: 1;
@@ -104,8 +104,9 @@ li.dragging { position: relative; background: var(--tint); border-radius: 10px; 
 .due { color: var(--soft); font-size: .875rem; }
 .due.late { color: var(--danger); }
 .note { color: var(--soft); font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#done .text { color: var(--soft); text-decoration: line-through; }
-.handle { width: 44px; flex: none; margin-right: -10px; padding: 0; cursor: grab; touch-action: none; }
+/* Ticked items have no handle, so the margin lines them up with the open ones. */
+#done .text { margin-left: 34px; color: var(--soft); text-decoration: line-through; }
+.handle { width: 44px; flex: none; margin-left: -10px; padding: 0; cursor: grab; touch-action: none; }
 .handle::before {
   content: "";
   display: block;
